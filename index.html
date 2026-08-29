@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Enquiry Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#101820;
+    --ink-soft:#4a5560;
+    --line:#c9d1d9;
+    --bg:#e9edf0;
+    --card:#ffffff;
+    --blue:#123b6d;
+    --blue-dark:#0c2a4d;
+    --signal:#f2c230;
+    --lost:#b3261e;
+    --won:#1a6b3c;
+    --pad:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    font-size:16px;line-height:1.45;
+    padding-bottom:104px;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;background:var(--ink);color:#fff;
+    padding:calc(10px + env(safe-area-inset-top)) var(--pad) 0;
+  }
+  .topbar-row{display:flex;align-items:baseline;gap:10px}
+  .brand{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;
+    font-size:26px;letter-spacing:.06em;text-transform:uppercase;margin:0;
+  }
+  .link-status{
+    margin-left:auto;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:#9fb0c0;display:flex;align-items:center;gap:6px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:#6b7a88}
+  .dot.on{background:#4ade80}
+  .dot.off{background:var(--lost)}
+  .tabs{display:flex;gap:22px;margin-top:12px}
+  .tab{
+    background:none;border:0;padding:0 0 10px;color:#8ea0b0;cursor:pointer;
+    font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:600;
+    letter-spacing:.1em;text-transform:uppercase;border-bottom:3px solid transparent;
+  }
+  .tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--signal)}
+
+  /* ---------- layout ---------- */
+  main{padding:var(--pad);max-width:640px;margin:0 auto}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:4px;
+    padding:14px var(--pad);margin-bottom:12px;
+  }
+  .label{
+    display:block;font-family:'Barlow Condensed',sans-serif;font-weight:600;
+    font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+  .label .req{color:var(--lost)}
+
+  /* ---------- voice field ---------- */
+  .voice-row{display:flex;gap:12px;align-items:flex-start}
+  .voice-row textarea,.voice-row input[type="text"]{
+    flex:1;min-width:0;border:0;border-bottom:2px solid var(--line);background:transparent;
+    font-family:inherit;font-size:19px;color:var(--ink);padding:4px 0 8px;resize:none;
+  }
+  .voice-row textarea:focus,.voice-row input:focus{outline:none;border-bottom-color:var(--blue)}
+  .mic{
+    flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:2px solid var(--blue);
+    background:#fff;color:var(--blue);display:grid;place-items:center;cursor:pointer;
+  }
+  .mic svg{width:22px;height:22px}
+  .mic.live{background:var(--signal);border-color:var(--ink);color:var(--ink);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,194,48,.75)}100%{box-shadow:0 0 0 16px rgba(242,194,48,0)}}
+
+  /* ---------- tonnage readout (signature) ---------- */
+  .weigh{
+    background:var(--ink);border-radius:4px;padding:10px 14px;display:flex;align-items:center;gap:10px;
+  }
+  .weigh input{
+    flex:1;min-width:0;background:transparent;border:0;color:var(--signal);
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:44px;
+    letter-spacing:.04em;font-variant-numeric:tabular-nums;text-align:right;padding:0;
+  }
+  .weigh input:focus{outline:none}
+  .weigh .unit{
+    font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;
+    letter-spacing:.14em;color:#8ea0b0;
+  }
+  .weigh .mic{width:46px;height:46px;border-color:var(--signal);color:var(--signal);background:transparent}
+  .weigh .mic.live{background:var(--signal);color:var(--ink)}
+
+  /* ---------- selects ---------- */
+  select{
+    width:100%;appearance:none;background:#fff;border:2px solid var(--line);border-radius:3px;
+    padding:14px 40px 14px 12px;font-family:inherit;font-size:17px;color:var(--ink);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23123b6d' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat:no-repeat;background-position:right 12px center;background-size:20px;
+  }
+  select:focus{outline:none;border-color:var(--blue)}
+  .conditional{
+    border-left:4px solid var(--signal);padding-left:12px;margin-top:14px;
+    animation:slide .18s ease-out;
+  }
+  @keyframes slide{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .hint{font-size:13px;color:var(--ink-soft);margin:6px 0 0}
+
+  /* ---------- buttons ---------- */
+  .savebar{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);
+    border-top:1px solid var(--line);padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));
+  }
+  .savebar-inner{max-width:640px;margin:0 auto;display:flex;gap:10px}
+  .btn{
+    flex:1;border:0;border-radius:3px;padding:16px;cursor:pointer;
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;
+    letter-spacing:.12em;text-transform:uppercase;
+  }
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:disabled{background:#8ea0b0}
+  .btn-ghost{flex:0 0 auto;background:#fff;color:var(--blue);border:2px solid var(--blue);padding:16px 18px}
+
+  /* ---------- pending list ---------- */
+  .pending-card{border-left:4px solid var(--signal)}
+  .pending-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .cust{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;letter-spacing:.02em}
+  .meta{font-size:12px;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase}
+  .req-line{margin:4px 0 12px;color:var(--ink-soft)}
+  .req-line b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .empty{text-align:center;color:var(--ink-soft);padding:40px 20px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:3px;font-size:15px;
+    max-width:90%;text-align:center;box-shadow:0 6px 24px rgba(16,24,32,.3);
+  }
+  .toast.err{background:var(--lost)}
+  .toast.ok{background:var(--won)}
+  [hidden]{display:none !important}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-row">
+    <h1 class="brand">Enquiry Log</h1>
+    <span class="link-status"><span class="dot" id="dot"></span><span id="linkText">Checking</span></span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" id="tabNew" role="tab" aria-selected="true">Log enquiry</button>
+    <button class="tab" id="tabPending" role="tab" aria-selected="false">Follow-ups <span id="pendCount"></span></button>
+  </nav>
+</header>
+
+<!-- ============================== LOG ENQUIRY ============================== -->
+<main id="viewNew">
+  <div class="card">
+    <label class="label" for="customer">Customer name <span class="req">*</span></label>
+    <div class="voice-row">
+      <input type="text" id="customer" autocomplete="off" placeholder="Tap the mic and speak">
+      <button class="mic" data-target="customer" aria-label="Speak customer name">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="label" for="requirement">Requirement <span class="req">*</span></label>
+    <div class="voice-row">
+      <textarea id="requirement" rows="2" placeholder="Material, size, grade, delivery"></textarea>
+      <button class="mic" data-target="requirement" aria-label="Speak requirement">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="label" for="tonnage">Tonnage <span class="req">*</span></label>
+    <div class="weigh">
+      <input type="text" inputmode="decimal" id="tonnage" placeholder="0.000" aria-label="Tonnage">
+      <span class="unit">MT</span>
+      <button class="mic" data-target="tonnage" aria-label="Speak tonnage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="label" for="status">Status of enquiry <span class="req">*</span></label>
+    <select id="status">
+      <option value="">Choose one</option>
+      <option>Order Confirmed</option>
+      <option>Order Lost</option>
+      <option>Pending</option>
+    </select>
+
+    <div class="conditional" id="lostBlock" hidden>
+      <label class="label" for="lostReason">Order lost reason <span class="req">*</span></label>
+      <select id="lostReason"></select>
+    </div>
+
+    <div class="conditional" id="pendingBlock" hidden>
+      <label class="label" for="revisedStatus">Revised status</label>
+      <select id="revisedStatus">
+        <option value="">Not decided yet</option>
+        <option>Order Confirmed</option>
+        <option>Order Lost</option>
+      </select>
+      <p class="hint">Leave this blank now and update it later from the Follow-ups tab.</p>
+
+      <div class="conditional" id="revisedLostBlock" hidden>
+        <label class="label" for="revisedLostReason">Order lost reason <span class="req">*</span></label>
+        <select id="revisedLostReason"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="label" for="lang">Speech language</label>
+    <select id="lang">
+      <option value="en-IN">English (India)</option>
+      <option value="ta-IN">Tamil</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="en-US">English (US)</option>
+    </select>
+  </div>
+</main>
+
+<!-- ============================== FOLLOW-UPS ============================== -->
+<main id="viewPending" hidden>
+  <div id="pendingList"><p class="empty">Loading pending enquiries…</p></div>
+</main>
+
+<div class="savebar" id="savebar">
+  <div class="savebar-inner">
+    <button class="btn btn-ghost" id="guideBtn">Guided voice</button>
+    <button class="btn btn-primary" id="saveBtn">Save enquiry</button>
+  </div>
+</div>
+
+<script>
+/* ======================= CONFIG — edit these two lines ======================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzL_sqsDyHVghHdSwAM049rs-PLy_9qwNotQDAs4ocqOBi1Z40VkxPe4xoJ9J3Ky4OhrQ/exec';
+const TOKEN   = 'f4MQvLIQ5HIDJUbBc0sYOZIxRJCMdDXWDNep8Kdy';
+const MANAGERS = ['ISMAIL', 'MANIKANDAN', 'RAMESH', 'RAMYA', 'THENMOZHI'];
+
+const urlName = new URLSearchParams(location.search).get('mgr') || '';
+let SALES_MANAGER = MANAGERS.indexOf(urlName) > -1 ? urlName : '';
+
+if (!SALES_MANAGER) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML =
+    '<label class="label" for="mgrPick">Sales manager <span class="req">*</span></label>' +
+    '<select id="mgrPick"><option value="">Choose your name</option>' +
+    MANAGERS.map(m => '<option>' + m + '</option>').join('') + '</select>';
+  const view = document.getElementById('viewNew');
+  view.insertBefore(card, view.firstElementChild);
+  document.getElementById('mgrPick').addEventListener('change', e => { SALES_MANAGER = e.target.value; });
+}
+/* ============================================================================ */
+
+const LOST_REASONS = ['Plan Change','Rate Enquiry','Material not available in Shop',
+  'Material Availability','Rate Difference','Credit Terms'];
+
+const $ = id => document.getElementById(id);
+
+['lostReason','revisedLostReason'].forEach(id => {
+  const sel = $(id);
+  sel.innerHTML = '<option value="">Choose a reason</option>' +
+    LOST_REASONS.map(r => `<option>${r}</option>`).join('');
+});
+
+/* ---------------------------------------------------------------- transport */
+async function api(payload){
+  const res = await fetch(API_URL, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({token:TOKEN}, payload))
+  });
+  return res.json();
+}
+
+async function checkLink(){
+  try{
+    const r = await api({action:'ping'});
+    setLink(r.ok, r.ok ? 'Connected' : 'Token rejected');
+  }catch(e){ setLink(false,'Offline'); }
+}
+function setLink(ok, text){
+  $('dot').className = 'dot ' + (ok ? 'on' : 'off');
+  $('linkText').textContent = text;
+}
+
+/* ------------------------------------------------------------------- speech */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, activeBtn = null;
+
+function listen(targetId, btn){
+  if(!SR){ toast('Speech input is not available in this browser. Tap the field and use the mic key on your keyboard.','err'); return; }
+  if(recog){ recog.stop(); return; }
+
+  recog = new SR();
+  recog.lang = $('lang').value;
+  recog.interimResults = true;
+  recog.continuous = false;
+  recog.maxAlternatives = 1;
+
+  const field = $(targetId);
+  const before = targetId === 'tonnage' ? '' : (field.value ? field.value.trim() + ' ' : '');
+  activeBtn = btn; btn.classList.add('live');
+
+  recog.onresult = ev => {
+    let text = '';
+    for(let i = ev.resultIndex; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+    field.value = targetId === 'tonnage' ? parseTonnage(text) : before + text;
+  };
+  recog.onerror = ev => {
+    const msg = ev.error === 'not-allowed'
+      ? 'Microphone blocked. Allow mic access for this site in Chrome settings.'
+      : 'Could not hear that. Try again.';
+    toast(msg,'err');
+  };
+  recog.onend = () => {
+    btn.classList.remove('live');
+    recog = null; activeBtn = null;
+    if(guideQueue.length) setTimeout(runGuided, 400);
+  };
+  recog.start();
+}
+
+document.querySelectorAll('.mic').forEach(btn => {
+  btn.addEventListener('click', () => { guideQueue = []; listen(btn.dataset.target, btn); });
+});
+
+const WORD_NUM = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+  eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,
+  nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,
+  hundred:100,half:0.5};
+
+function parseTonnage(text){
+  const t = text.toLowerCase().replace(/,/g,'');
+  const digits = t.match(/\d+(\.\d+)?/g);
+  if(digits) return digits.join('').length ? String(parseFloat(digits[0])) : '';
+  let total = 0, seen = false;
+  t.split(/\s+/).forEach(w => {
+    const n = WORD_NUM[w.replace(/[^a-z]/g,'')];
+    if(n === undefined) return;
+    seen = true;
+    if(n === 100) total = (total || 1) * 100; else total += n;
+  });
+  return seen ? String(total) : '';
+}
+
+function speak(text){
+  if(!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-IN'; u.rate = 1.05;
+  speechSynthesis.speak(u);
+}
+
+/* --------------------------------------------------------- guided voice run */
+let guideQueue = [];
+$('guideBtn').addEventListener('click', () => {
+  if(!SR){ toast('Speech input is not available in this browser.','err'); return; }
+  guideQueue = [
+    {id:'customer',    say:'Customer name'},
+    {id:'requirement', say:'Requirement'},
+    {id:'tonnage',     say:'Tonnage'}
+  ];
+  runGuided();
+});
+
+function runGuided(){
+  const step = guideQueue.shift();
+  if(!step){ speak('Now choose the status'); $('status').focus(); return; }
+  speak(step.say);
+  const btn = document.querySelector(`.mic[data-target="${step.id}"]`);
+  setTimeout(() => listen(step.id, btn), 900);
+}
+
+/* ------------------------------------------------------- conditional fields */
+function syncConditionals(){
+  const s = $('status').value;
+  $('lostBlock').hidden    = s !== 'Order Lost';
+  $('pendingBlock').hidden = s !== 'Pending';
+  if(s !== 'Order Lost') $('lostReason').value = '';
+  if(s !== 'Pending'){ $('revisedStatus').value = ''; }
+  syncRevised();
+}
+function syncRevised(){
+  const show = $('status').value === 'Pending' && $('revisedStatus').value === 'Order Lost';
+  $('revisedLostBlock').hidden = !show;
+  if(!show) $('revisedLostReason').value = '';
+}
+$('status').addEventListener('change', syncConditionals);
+$('revisedStatus').addEventListener('change', syncRevised);
+
+/* -------------------------------------------------------------------- save */
+$('saveBtn').addEventListener('click', async () => {
+  const payload = {
+    action:'create',
+    salesManager: SALES_MANAGER,
+    customerName: $('customer').value.trim(),
+    requirement:  $('requirement').value.trim(),
+    tonnage:      $('tonnage').value.trim(),
+    status:       $('status').value,
+    lostReason:   $('lostReason').value,
+    revisedStatus:$('revisedStatus').value,
+    revisedLostReason: $('revisedLostReason').value
+  };
+
+  const err = validate(payload);
+  if(err){ toast(err,'err'); return; }
+
+  const btn = $('saveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    const r = await api(payload);
+    if(r.ok){
+      toast('Saved as ' + r.enquiryId,'ok');
+      speak('Enquiry saved');
+      resetForm();
+      loadPending();
+    } else toast(r.error || 'Could not save.','err');
+  }catch(e){
+    toast('No connection. Check the network and try again.','err');
+  }finally{
+    btn.disabled = false; btn.textContent = 'Save enquiry';
+  }
+});
+
+function validate(p){
+  if(!p.customerName) return 'Customer name is missing.';
+  if(!p.requirement)  return 'Requirement is missing.';
+  if(!p.tonnage || isNaN(parseFloat(p.tonnage)) || parseFloat(p.tonnage) <= 0) return 'Enter a tonnage greater than 0.';
+  if(!p.status) return 'Choose the status of enquiry.';
+  if(p.status === 'Order Lost' && !p.lostReason) return 'Choose an order lost reason.';
+  if(p.status === 'Pending' && p.revisedStatus === 'Order Lost' && !p.revisedLostReason) return 'Choose an order lost reason for the revised status.';
+  return '';
+}
+
+function resetForm(){
+  ['customer','requirement','tonnage'].forEach(id => $(id).value = '');
+  $('status').value = ''; syncConditionals();
+}
+
+/* ---------------------------------------------------------------- follow-ups */
+async function loadPending(){
+  const box = $('pendingList');
+  try{
+    const r = await api({action:'pending'});
+    if(!r.ok){ box.innerHTML = `<p class="empty">${r.error}</p>`; return; }
+    $('pendCount').textContent = r.rows.length ? '(' + r.rows.length + ')' : '';
+    if(!r.rows.length){ box.innerHTML = '<p class="empty">Nothing pending. Every enquiry has a final status.</p>'; return; }
+    box.innerHTML = r.rows.map(cardHtml).join('');
+    box.querySelectorAll('.rev-select').forEach(sel => sel.addEventListener('change', onRevChange));
+    box.querySelectorAll('.rev-save').forEach(btn => btn.addEventListener('click', onRevSave));
+  }catch(e){
+    box.innerHTML = '<p class="empty">No connection. Pull down to retry once you are back online.</p>';
+  }
+}
+
+function cardHtml(row){
+  const reasons = LOST_REASONS.map(r => `<option>${r}</option>`).join('');
+  return `
+  <div class="card pending-card" data-id="${row.enquiryId}">
+    <div class="pending-head">
+      <span class="cust">${esc(row.customer)}</span>
+      <span class="meta">${esc(row.timestamp)}</span>
+    </div>
+    <p class="req-line">${esc(row.requirement)} · <b>${row.tonnage} MT</b></p>
+    <label class="label">Revised status</label>
+    <select class="rev-select">
+      <option value="">Choose one</option>
+      <option>Order Confirmed</option>
+      <option>Order Lost</option>
+    </select>
+    <div class="conditional rev-reason-block" hidden>
+      <label class="label">Order lost reason</label>
+      <select class="rev-reason"><option value="">Choose a reason</option>${reasons}</select>
+    </div>
+    <button class="btn btn-primary rev-save" style="margin-top:14px;width:100%">Update</button>
+  </div>`;
+}
+
+function onRevChange(e){
+  const card = e.target.closest('.card');
+  const lost = e.target.value === 'Order Lost';
+  card.querySelector('.rev-reason-block').hidden = !lost;
+  if(!lost) card.querySelector('.rev-reason').value = '';
+}
+
+async function onRevSave(e){
+  const card = e.target.closest('.card');
+  const revised = card.querySelector('.rev-select').value;
+  const reason  = card.querySelector('.rev-reason').value;
+  if(!revised){ toast('Choose Order Confirmed or Order Lost.','err'); return; }
+  if(revised === 'Order Lost' && !reason){ toast('Choose an order lost reason.','err'); return; }
+
+  e.target.disabled = true; e.target.textContent = 'Updating…';
+  try{
+    const r = await api({action:'revise', enquiryId:card.dataset.id, revisedStatus:revised, revisedLostReason:reason});
+    if(r.ok){ toast(card.dataset.id + ' → ' + revised,'ok'); loadPending(); }
+    else { toast(r.error,'err'); e.target.disabled = false; e.target.textContent = 'Update'; }
+  }catch(err){
+    toast('No connection.','err'); e.target.disabled = false; e.target.textContent = 'Update';
+  }
+}
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* -------------------------------------------------------------------- tabs */
+$('tabNew').addEventListener('click', () => switchTab('new'));
+$('tabPending').addEventListener('click', () => { switchTab('pending'); loadPending(); });
+
+function switchTab(which){
+  const isNew = which === 'new';
+  $('viewNew').hidden = !isNew;
+  $('viewPending').hidden = isNew;
+  $('savebar').hidden = !isNew;
+  $('tabNew').setAttribute('aria-selected', isNew);
+  $('tabPending').setAttribute('aria-selected', !isNew);
+  document.body.style.paddingBottom = isNew ? '104px' : '24px';
+}
+
+/* ------------------------------------------------------------------- toast */
+let toastTimer;
+function toast(msg, kind){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 3800);
+}
+
+/* -------------------------------------------------------------------- boot */
+syncConditionals();
+checkLink();
+loadPending();
+</script>
+</body>
+</html>
